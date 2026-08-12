@@ -1,6 +1,8 @@
+import { useState } from "react";
 import "./App.css";
 import ProfessionalCard from "./components/ProfessionalCard";
 import ProfessionalForm from "./components/ProfessionalForm";
+
 
 const SEED_PROFESSIONALS = [
   {
@@ -29,26 +31,119 @@ const SEED_PROFESSIONALS = [
   },
 ];
 
+
 function App() {
+  // State for professionals
+  const [professionals, setProfessionals] = useState(SEED_PROFESSIONALS);
+
+  // State for editing professional
+  const [editingProfessional, setEditingProfessional] = useState(null);
+
+  // State for search input
+  const [query, setQuery] = useState("");
+
+
+  // Add or update professional
+  function handleSave(formData) {
+    if (editingProfessional) {
+      setProfessionals((prev) =>
+        prev.map((professional) =>
+          professional.id === editingProfessional.id
+            ? {
+              ...professional,
+              ...formData,
+            }
+            : professional
+        )
+      );
+    } else {
+      const newProfessional = {
+        id: Date.now().toString(),
+        ...formData,
+      };
+
+      setProfessionals((prev) => [...prev, newProfessional]);
+    }
+
+    setEditingProfessional(null);
+  }
+
+
+  // Edit professional
+  function handleEdit(professional) {
+    setEditingProfessional(professional);
+  }
+
+
+  // Cancel editing
+  function handleCancel() {
+    setEditingProfessional(null);
+  }
+
+
+  // Delete professional
+  function handleDelete(id) {
+    const professional = professionals.find(
+      (professional) => professional.id === id
+    );
+
+    const confirmed = window.confirm(
+      `Delete ${professional.name}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setProfessionals((prev) =>
+      prev.filter((professional) => professional.id !== id)
+    );
+
+    // Reset form if the deleted professional was being edited
+    if (editingProfessional?.id === id) {
+      setEditingProfessional(null);
+    }
+  }
+
+
+  // Filter professionals based on search
+  const visibleProfessionals = professionals.filter((professional) =>
+    professional.name.toLowerCase().includes(query.toLowerCase())
+  );
+
+
   return (
     <div className="main-page">
       <h1 className="page-title">Search Professionals</h1>
 
+
       <div className="page-body">
+
+
         <input
           className="search-input"
           type="search"
-          placeholder="Search by name…"
+          placeholder="Search by name..."
           aria-label="Search professionals by name"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
 
-        <ProfessionalForm />
+
+        <ProfessionalForm
+          editingProfessional={editingProfessional}
+          onSave={handleSave}
+          onCancel={handleCancel}
+        />
+
 
         <div className="professional-cards-container">
-          {SEED_PROFESSIONALS.map((professional) => (
+          {visibleProfessionals.map((professional) => (
             <ProfessionalCard
               key={professional.id}
               professional={professional}
+              onDelete={handleDelete}
+              onEdit={handleEdit}
             />
           ))}
         </div>
@@ -56,5 +151,6 @@ function App() {
     </div>
   );
 }
+
 
 export default App;
